@@ -791,19 +791,6 @@ e_step_result c_cpu::step(uint32_t* opcode)
 
 e_step_result c_cpu::ir_check_interrupt(uint32_t pc)
 {
-    const uint32_t status = m_state.m_cop0[k_cop0_status];
-    const uint32_t cause = m_state.m_cop0[k_cop0_cause];
-    if ((status & k_status_interrupt_enable) != 0u &&
-        (status & cause & k_status_interrupt_mask) != 0u)
-    {
-        take_exception(pc, 0u, e_exception_code::interrupt);
-        return e_step_result::exception;
-    }
-    return e_step_result::completed;
-}
-
-e_step_result c_cpu::ir_check_interrupt(uint32_t pc)
-{
     m_state.m_exception = {};
     const uint32_t status = m_state.m_cop0[k_cop0_status];
     const uint32_t cause = m_state.m_cop0[k_cop0_cause];
@@ -855,15 +842,6 @@ e_step_result c_cpu::ir_raise_exception(uint32_t pc, uint32_t instruction,
 extern "C" s_cpu_state* r3000a_ir_state(c_cpu* cpu)
 {
     return cpu == nullptr ? nullptr : &cpu->state();
-}
-
-extern "C" uint32_t r3000a_ir_check_interrupt(c_cpu* cpu, uint32_t pc)
-{
-    if (cpu == nullptr)
-    {
-        return static_cast<uint32_t>(e_step_result::no_bus);
-    }
-    return static_cast<uint32_t>(cpu->ir_check_interrupt(pc));
 }
 
 extern "C" uint32_t r3000a_ir_check_interrupt(c_cpu* cpu, uint32_t pc)

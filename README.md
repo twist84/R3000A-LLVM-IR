@@ -5,44 +5,45 @@ around the PlayStation's R3000A-derived CPU and LLVM IR.
 
 This repository is being bootstrapped from the R3000A/IOP work in
 [MIPS-To-LLVM-IR-To-C](https://github.com/twist84/MIPS-To-LLVM-IR-To-C).
-The first extraction reuses its conservative LLVM IR emitter as a starting
-point. That emitter models the PS2 IOP's execution contract and explicitly
-does **not** model R3000A load delay slots. It is therefore a source baseline,
-not yet a PlayStation-correct recompiler.
+The extracted lifter is an IOP-semantics reference only: it has no PS1 load
+delay and its memory helpers do not implement the PS1 bus or I-cache.
+
+## Current work
+
+Checkpoint 1 adds a PS1-specific CPU state and reference interpreter for a
+small MIPS-I integer subset, including delayed GPR writes, branch delay slots,
+basic COP0 transfers, exceptions, and explicit memory callbacks. Unsupported
+valid instructions stop without advancing PC. See [PLAN.md](PLAN.md).
+
+The extracted IR emitter remains separate until it is migrated to this CPU
+contract and compared instruction-by-instruction against the interpreter.
 
 ## Scope
 
-The project will separate CPU recompilation from the PS2 runtime and grow
-toward static recompilation of PlayStation executables:
+The project will separate CPU recompilation from a full console runtime:
 
-1. Extract the reusable MIPS-I decoder/lowering from the IOP recompiler.
-2. Define a PlayStation CPU state and execution ABI, including load-delay,
-   branch-delay, exception, and memory behavior.
-3. Parse PS-X EXE files and conservatively discover reachable code.
-4. Emit and compile LLVM IR for supported instructions, with precise fallback
-   at unsupported instructions and hardware boundaries.
-5. Add PlayStation-specific COP0 and GTE support after the integer CPU path
-   has differential coverage.
+1. Define and validate PS1 CPU, memory, exception and coprocessor behavior.
+2. Parse PS-X EXE files and conservatively discover reachable code.
+3. Emit LLVM IR with precise fallback at unsupported instructions and
+   hardware boundaries.
+4. Add PS1-specific COP0 and GTE support after the integer path has
+   differential coverage.
+5. Handle overlays, code writes and PS1 instruction-cache behavior.
 
-The first milestone is CPU translation of a small synthetic MIPS-I program.
-It does not include a BIOS, game assets, a complete PlayStation emulator, or a
-claim of compatibility with commercial games.
+This is not yet a PlayStation emulator or a claim of compatibility with
+commercial games. No BIOS or game data is included.
 
 ## Design constraints
 
-- Guest behavior and exception semantics belong in the generated IR and the
-  CPU contract, not in game-specific runtime patches.
-- Unsupported or ambiguous instructions must exit with enough state for a
-  correct interpreter fallback.
+- Guest behavior belongs in CPU state and generated IR, not game-specific
+  runtime patches.
+- Unsupported or ambiguous operations must stop with a precise resume state.
 - Static discovery must not classify every aligned word as code.
 - The build must not require proprietary BIOS or game files.
-- PS2 IOP behavior is reference material only; PlayStation-specific behavior
-  must be independently specified and validated.
-
-## Status
-
-The initial extraction reuses the portable lifter core and adds a small command-line front end. The next checkpoint is to replace the IOP execution ABI assumptions with an explicit PlayStation R3000A contract before relying on emitted code for PS1 programs.
+- PS2 IOP behavior is reference material only; PS1 behavior must be
+  independently specified and validated.
 
 ## License
 
-The source repository has no root license file. This project does not add or infer a license; licensing remains to be decided.
+The source repository has no root license file. Licensing for this project
+remains to be decided.

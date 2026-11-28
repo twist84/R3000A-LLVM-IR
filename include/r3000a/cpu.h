@@ -1,0 +1,128 @@
+#pragma once
+
+#include <cstdint>
+
+namespace r3000a
+{
+enum class e_bus_result : uint8_t
+{
+    ok,
+    bus_error
+};
+
+using t_bus_read = e_bus_result (*)(void* context, uint32_t address,
+                                    uint8_t width, uint32_t* value);
+using t_bus_write = e_bus_result (*)(void* context, uint32_t address,
+                                     uint8_t width, uint32_t value);
+
+struct s_bus
+{
+    void* m_context = nullptr;
+    t_bus_read m_read = nullptr;
+    t_bus_write m_write = nullptr;
+};
+
+enum class e_exception_code : uint8_t
+{
+    interrupt = 0,
+    address_load = 4,
+    address_store = 5,
+    instruction_bus_error = 6,
+    data_bus_error = 7,
+    syscall = 8,
+    breakpoint = 9,
+    reserved_instruction = 10,
+    coprocessor_unusable = 11,
+    overflow = 12
+};
+
+enum class e_step_result : uint8_t
+{
+    completed,
+    exception,
+    unsupported_instruction,
+    no_bus
+};
+
+struct s_delayed_gpr_write
+{
+    uint32_t m_value = 0u;
+    uint8_t m_register = 0u;
+    bool m_valid = false;
+};
+
+struct s_cpu_exception
+{
+    e_exception_code m_code = e_exception_code::reserved_instruction;
+    uint32_t m_pc = 0u;
+    uint32_t m_instruction = 0u;
+    uint32_t m_bad_vaddr = 0u;
+    uint8_t m_coprocessor = 0u;
+    bool m_in_delay_slot = false;
+    bool m_valid = false;
+};
+
+struct s_cpu_state
+{
+    uint32_t m_gpr[32]{};
+    uint32_t m_hi = 0u;
+    uint32_t m_lo = 0u;
+    uint32_t m_cop0[16]{};
+
+    // m_pc is the instruction to execute. m_next_pc is the sequential
+    // address, or the branch destination while m_in_delay_slot is true.
+    uint32_t m_pc = 0u;
+    uint32_t m_next_pc = 4u;
+    uint32_t m_branch_pc = 0u;
+    bool m_in_delay_slot = false;
+    bool m_branch_taken = false;
+
+    // R3000 load results become visible after the following instruction.
+    s_delayed_gpr_write m_load_delay{};
+    s_cpu_exception m_exception{};
+};
+
+class c_cpu
+{
+public:
+    static constexpr uint32_t k_cop0_status = 12u;
+    static constexpr uint32_t k_cop0_cause = 13u;
+    static constexpr uint32_t k_cop0_epc = 14u;
+    static constexpr uint32_t k_cop0_prid = 15u;
+    static constexpr uint32_t k_status_bev = 1u << 22u;
+
+    c_cpu();
+    void reset(uint32_t entry = 0u);
+    void bind_bus(const s_bus& bus);
+
+    const s_cpu_state& state() const;
+    s_cpu_state& state();
+
+    // Execute one R3000A instruction. A returned exception has already
+    // updated COP0 state and redirected PC to the PS1 exception vector.
+    // Unimplemented but valid operations return unsupported_instruction
+    // without advancing state, so a future fallback can resume at m_pc.
+    e_step_result step(uint32_t* opcode = nullptr);
+
+private:
+    bool read_memory(uint32_t pc, uint32_t instruction, uint32_t address,
+                     uint8_t width, uint32_t* value);
+    bool write_memory(uint32_t pc, uint32_t instruction, uint32_t address,
+                      uint8_t width, uint32_t value);
+    void stage_gpr_write(uint32_t reg, uint32_t value);
+    void stage_delayed_gpr_write(uint32_t reg, uint32_t value);
+    void retire_instruction();
+    void take_exception(uint32_t pc, uint32_t instruction,
+                        e_exception_code code, uint32_t bad_vaddr = 0u,
+                        uint8_t coprocessor = 0u);
+    void advance_pc(uint32_t pc);
+    void schedule_branch(uint32_t pc, uint32_t target, bool taken);
+
+    s_cpu_state m_state{};
+    s_bus m_bus{};
+    bool m_step_gpr_write_valid = false;
+    uint8_t m_step_gpr_write_register = 0u;
+    uint32_t m_step_gpr_write_value = 0u;
+    s_delayed_gpr_write m_step_load{};
+};
+}

@@ -1,5 +1,6 @@
 #include "r3000a/cpu.h"
 
+#include <bit>
 #include <cstdint>
 #include <limits>
 
@@ -31,9 +32,17 @@ s_fields decode_fields(uint32_t word)
     };
 }
 
+int32_t as_signed(uint32_t value)
+{
+    return std::bit_cast<int32_t>(value);
+}
+
 int32_t sign_extend_16(uint32_t value)
 {
-    return static_cast<int16_t>(value & 0xffffu);
+    value &= 0xffffu;
+    return (value & 0x8000u) != 0u
+        ? static_cast<int32_t>(value) - 0x10000
+        : static_cast<int32_t>(value);
 }
 
 uint32_t sign_extend_byte(uint32_t value)
@@ -320,7 +329,7 @@ e_step_result c_cpu::step(uint32_t* opcode)
         case 0x00u: result = rt << f.m_sa; stage_gpr_write(f.m_rd, result); break;
         case 0x02u: result = rt >> f.m_sa; stage_gpr_write(f.m_rd, result); break;
         case 0x03u:
-            result = static_cast<uint32_t>(static_cast<int32_t>(rt) >> f.m_sa);
+            result = static_cast<uint32_t>(as_signed(rt) >> f.m_sa);
             stage_gpr_write(f.m_rd, result);
             break;
         case 0x04u: result = rt << (rs & 31u); stage_gpr_write(f.m_rd, result); break;
@@ -348,7 +357,7 @@ e_step_result c_cpu::step(uint32_t* opcode)
         case 0x13u: m_state.m_lo = rs; break;
         case 0x18u:
         {
-            const int64_t product = static_cast<int64_t>(static_cast<int32_t>(rs)) *
+            const int64_t product = static_cast<int64_t>(as_signed(rs)) *
                                     static_cast<int64_t>(static_cast<int32_t>(rt));
             const uint64_t bits = static_cast<uint64_t>(product);
             m_state.m_lo = static_cast<uint32_t>(bits);

@@ -10,10 +10,14 @@ enum class e_bus_result : uint8_t
     bus_error
 };
 
+// Reads return width bytes in the low bits, in PS1 little-endian order.
 using t_bus_read = e_bus_result (*)(void* context, uint32_t address,
                                     uint8_t width, uint32_t* value);
+// byte_enable marks logical byte lanes in the aligned containing word. The
+// bus implementation applies PS1-specific device and partial-write behavior.
 using t_bus_write = e_bus_result (*)(void* context, uint32_t address,
-                                     uint8_t width, uint32_t value);
+                                     uint8_t width, uint32_t value,
+                                     uint8_t byte_enable);
 
 struct s_bus
 {
@@ -108,7 +112,7 @@ private:
     bool read_memory(uint32_t pc, uint32_t instruction, uint32_t address,
                      uint8_t width, uint32_t* value);
     bool write_memory(uint32_t pc, uint32_t instruction, uint32_t address,
-                      uint8_t width, uint32_t value);
+                      uint8_t width, uint32_t value, uint8_t byte_enable);
     void stage_gpr_write(uint32_t reg, uint32_t value);
     void stage_delayed_gpr_write(uint32_t reg, uint32_t value);
     void retire_instruction();

@@ -10,9 +10,11 @@ delay and its memory helpers do not implement the PS1 bus or I-cache.
 
 ## Current work
 
-Checkpoint 1 adds a PS1-specific CPU state and reference interpreter for a
-small MIPS-I integer subset, including delayed GPR writes, branch delay slots,
-basic COP0 transfers, exceptions, and explicit memory callbacks. Unsupported
+Checkpoint 1 and the first part of checkpoint 2 add a PS1-specific CPU state
+and reference interpreter for a small MIPS-I integer subset, including delayed
+GPR writes, branch delay slots,
+LWL/LWR/SWL/SWR merge operations, basic COP0 transfers, exceptions, and
+explicit memory callbacks with byte-enable masks for writes. Unsupported
 valid instructions stop without advancing PC. See [PLAN.md](PLAN.md).
 
 The extracted IR emitter remains separate until it is migrated to this CPU

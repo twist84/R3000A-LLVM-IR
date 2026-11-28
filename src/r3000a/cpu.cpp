@@ -177,7 +177,7 @@ bool c_cpu::read_memory(uint32_t pc, uint32_t instruction, uint32_t address,
 }
 
 bool c_cpu::write_memory(uint32_t pc, uint32_t instruction, uint32_t address,
-                         uint8_t width, uint32_t value)
+                         uint8_t width, uint32_t value, uint8_t byte_enable)
 {
     if ((width == 2u && (address & 1u) != 0u) ||
         (width == 4u && (address & 3u) != 0u))
@@ -190,7 +190,7 @@ bool c_cpu::write_memory(uint32_t pc, uint32_t instruction, uint32_t address,
         return false;
     }
 
-    if (m_bus.m_write(m_bus.m_context, address, width, value) != e_bus_result::ok)
+    if (m_bus.m_write(m_bus.m_context, address, width, value, byte_enable) != e_bus_result::ok)
     {
         take_exception(pc, instruction, e_exception_code::data_bus_error, address);
         return false;
@@ -335,7 +335,7 @@ e_step_result c_cpu::step(uint32_t* opcode)
         case 0x04u: result = rt << (rs & 31u); stage_gpr_write(f.m_rd, result); break;
         case 0x06u: result = rt >> (rs & 31u); stage_gpr_write(f.m_rd, result); break;
         case 0x07u:
-            result = static_cast<uint32_t>(static_cast<int32_t>(rt) >> (rs & 31u));
+            result = static_cast<uint32_t>(as_signed(rt) >> (rs & 31u));
             stage_gpr_write(f.m_rd, result);
             break;
         case 0x08u:
@@ -358,7 +358,7 @@ e_step_result c_cpu::step(uint32_t* opcode)
         case 0x18u:
         {
             const int64_t product = static_cast<int64_t>(as_signed(rs)) *
-                                    static_cast<int64_t>(static_cast<int32_t>(rt));
+                                    static_cast<int64_t>(as_signed(rt));
             const uint64_t bits = static_cast<uint64_t>(product);
             m_state.m_lo = static_cast<uint32_t>(bits);
             m_state.m_hi = static_cast<uint32_t>(bits >> 32u);
@@ -375,7 +375,7 @@ e_step_result c_cpu::step(uint32_t* opcode)
         case 0x1au:
             if (rt == 0u)
             {
-                m_state.m_lo = static_cast<int32_t>(rs) < 0 ? 1u : 0xffffffffu;
+                m_state.m_lo = as_signed(rs) < 0 ? 1u : 0xffffffffu;
                 m_state.m_hi = rs;
             }
             else if (rs == 0x80000000u && rt == 0xffffffffu)
@@ -386,9 +386,9 @@ e_step_result c_cpu::step(uint32_t* opcode)
             else
             {
                 m_state.m_lo = static_cast<uint32_t>(
-                    static_cast<int32_t>(rs) / static_cast<int32_t>(rt));
+                    as_signed(rs) / as_signed(rt));
                 m_state.m_hi = static_cast<uint32_t>(
-                    static_cast<int32_t>(rs) % static_cast<int32_t>(rt));
+                    as_signed(rs) % as_signed(rt));
             }
             break;
         case 0x1bu:
@@ -399,10 +399,10 @@ e_step_result c_cpu::step(uint32_t* opcode)
         case 0x22u:
         {
             const int64_t value = f.m_function == 0x20u
-                ? static_cast<int64_t>(static_cast<int32_t>(rs)) +
-                  static_cast<int64_t>(static_cast<int32_t>(rt))
-                : static_cast<int64_t>(static_cast<int32_t>(rs)) -
-                  static_cast<int64_t>(static_cast<int32_t>(rt));
+                ? static_cast<int64_t>(as_signed(rs)) +
+                  static_cast<int64_t>(as_signed(rt))
+                : static_cast<int64_t>(as_signed(rs)) -
+                  static_cast<int64_t>(as_signed(rt));
             if (value < std::numeric_limits<int32_t>::min() ||
                 value > std::numeric_limits<int32_t>::max())
             {
@@ -419,8 +419,8 @@ e_step_result c_cpu::step(uint32_t* opcode)
         case 0x26u: stage_gpr_write(f.m_rd, rs ^ rt); break;
         case 0x27u: stage_gpr_write(f.m_rd, ~(rs | rt)); break;
         case 0x2au:
-            stage_gpr_write(f.m_rd, static_cast<int32_t>(rs) <
-                                      static_cast<int32_t>(rt) ? 1u : 0u);
+            stage_gpr_write(f.m_rd, as_signed(rs) <
+                                      as_signed(rt) ? 1u : 0u);
             break;
         case 0x2bu: stage_gpr_write(f.m_rd, rs < rt ? 1u : 0u); break;
         default: take_exception(pc, word, e_exception_code::reserved_instruction); return e_step_result::exception;
@@ -429,7 +429,7 @@ e_step_result c_cpu::step(uint32_t* opcode)
     else if (f.m_op == 1u)
     {
         branch = true;
-        const int32_t signed_rs = static_cast<int32_t>(rs);
+        const int32_t signed_rs = as_signed(rs);
         switch (f.m_rt)
         {
         case 0x00u: branch_taken = signed_rs < 0; break;
@@ -461,7 +461,7 @@ e_step_result c_cpu::step(uint32_t* opcode)
         }
         else
         {
-            const int32_t signed_rs = static_cast<int32_t>(rs);
+            const int32_t signed_rs = as_signed(rs);
             branch_taken = f.m_op == 4u ? rs == rt :
                            f.m_op == 5u ? rs != rt :
                            f.m_op == 6u ? signed_rs <= 0 : signed_rs > 0;
@@ -474,7 +474,7 @@ e_step_result c_cpu::step(uint32_t* opcode)
         {
         case 0x08u:
         {
-            const int64_t value = static_cast<int64_t>(static_cast<int32_t>(rs)) +
+            const int64_t value = static_cast<int64_t>(as_signed(rs)) +
                                   static_cast<int64_t>(simm);
             if (value < std::numeric_limits<int32_t>::min() ||
                 value > std::numeric_limits<int32_t>::max())
@@ -487,7 +487,7 @@ e_step_result c_cpu::step(uint32_t* opcode)
         }
         case 0x09u: stage_gpr_write(f.m_rt, rs + static_cast<uint32_t>(simm)); break;
         case 0x0au:
-            stage_gpr_write(f.m_rt, static_cast<int32_t>(rs) < simm ? 1u : 0u);
+            stage_gpr_write(f.m_rt, as_signed(rs) < simm ? 1u : 0u);
             break;
         case 0x0bu:
             stage_gpr_write(f.m_rt, rs < static_cast<uint32_t>(simm) ? 1u : 0u);
@@ -498,7 +498,7 @@ e_step_result c_cpu::step(uint32_t* opcode)
         case 0x0fu: stage_gpr_write(f.m_rt, uimm << 16u); break;
         }
     }
-    else if (f.m_op >= 0x20u && f.m_op <= 0x2bu)
+    else if ((f.m_op >= 0x20u && f.m_op <= 0x2bu) || f.m_op == 0x2eu)
     {
         const uint32_t address = rs + static_cast<uint32_t>(simm);
         uint32_t value = 0u;
@@ -506,31 +506,124 @@ e_step_result c_cpu::step(uint32_t* opcode)
         {
         case 0x20u:
         case 0x24u:
-            if (!read_memory(pc, word, address, 1u, &value)) return m_state.m_exception.m_valid ? e_step_result::exception : e_step_result::no_bus;
+            if (!read_memory(pc, word, address, 1u, &value))
+            {
+                return m_state.m_exception.m_valid
+                    ? e_step_result::exception : e_step_result::no_bus;
+            }
             stage_delayed_gpr_write(f.m_rt, f.m_op == 0x20u
                 ? sign_extend_byte(value)
                 : value & 0xffu);
             break;
         case 0x21u:
         case 0x25u:
-            if (!read_memory(pc, word, address, 2u, &value)) return m_state.m_exception.m_valid ? e_step_result::exception : e_step_result::no_bus;
+            if (!read_memory(pc, word, address, 2u, &value))
+            {
+                return m_state.m_exception.m_valid
+                    ? e_step_result::exception : e_step_result::no_bus;
+            }
             stage_delayed_gpr_write(f.m_rt, f.m_op == 0x21u
                 ? sign_extend_half(value)
                 : value & 0xffffu);
             break;
+        case 0x22u:
+        case 0x26u:
+        {
+            const uint32_t aligned_address = address & ~3u;
+            if (!read_memory(pc, word, aligned_address, 4u, &value))
+            {
+                return m_state.m_exception.m_valid
+                    ? e_step_result::exception : e_step_result::no_bus;
+            }
+
+            // LWL/LWR forward a pending load to their merge input. This lets
+            // the standard adjacent LWL/LWR pair assemble a word without
+            // inserting an extra instruction between the two loads.
+            const uint32_t merge_base =
+                m_state.m_load_delay.m_valid &&
+                m_state.m_load_delay.m_register == f.m_rt
+                    ? m_state.m_load_delay.m_value : rt;
+            // The memory callback reads an aligned word; byte_offset selects
+            // which end of that word participates in this merge.
+            const uint32_t byte_offset = address & 3u;
+            uint32_t merged_value = 0u;
+            if (f.m_op == 0x22u)
+            {
+                const uint32_t shift = byte_offset * 8u;
+                const uint32_t preserve_mask = 0x00ffffffu >> shift;
+                merged_value = (merge_base & preserve_mask) |
+                               (value << (24u - shift));
+            }
+            else
+            {
+                const uint32_t shift = (3u - byte_offset) * 8u;
+                const uint32_t preserve_mask = 0xffffff00u << shift;
+                merged_value = (merge_base & preserve_mask) |
+                               (value >> (byte_offset * 8u));
+            }
+            stage_delayed_gpr_write(f.m_rt, merged_value);
+            break;
+        }
         case 0x23u:
-            if (!read_memory(pc, word, address, 4u, &value)) return m_state.m_exception.m_valid ? e_step_result::exception : e_step_result::no_bus;
+            if (!read_memory(pc, word, address, 4u, &value))
+            {
+                return m_state.m_exception.m_valid
+                    ? e_step_result::exception : e_step_result::no_bus;
+            }
             stage_delayed_gpr_write(f.m_rt, value);
             break;
         case 0x28u:
-            if (!write_memory(pc, word, address, 1u, rt)) return m_state.m_exception.m_valid ? e_step_result::exception : e_step_result::no_bus;
+            if (!write_memory(pc, word, address, 1u, rt,
+                              static_cast<uint8_t>(1u << (address & 3u))))
+            {
+                return m_state.m_exception.m_valid
+                    ? e_step_result::exception : e_step_result::no_bus;
+            }
             break;
         case 0x29u:
-            if (!write_memory(pc, word, address, 2u, rt)) return m_state.m_exception.m_valid ? e_step_result::exception : e_step_result::no_bus;
+            if (!write_memory(pc, word, address, 2u, rt,
+                              static_cast<uint8_t>(3u << (address & 2u))))
+            {
+                return m_state.m_exception.m_valid
+                    ? e_step_result::exception : e_step_result::no_bus;
+            }
             break;
+        case 0x2au:
+        case 0x2eu:
+        {
+            const uint32_t aligned_address = address & ~3u;
+            const uint32_t byte_offset = address & 3u;
+            uint32_t value_to_write = 0u;
+            uint8_t byte_enable = 0u;
+            if (f.m_op == 0x2au)
+            {
+                const uint32_t shift = (3u - byte_offset) * 8u;
+                value_to_write = rt >> shift;
+                byte_enable = static_cast<uint8_t>((1u << (byte_offset + 1u)) - 1u);
+            }
+            else
+            {
+                value_to_write = rt << (byte_offset * 8u);
+                byte_enable = static_cast<uint8_t>((0x0fu << byte_offset) & 0x0fu);
+            }
+            if (!write_memory(pc, word, aligned_address, 4u,
+                              value_to_write, byte_enable))
+            {
+                return m_state.m_exception.m_valid
+                    ? e_step_result::exception : e_step_result::no_bus;
+            }
+            break;
+        }
         case 0x2bu:
-            if (!write_memory(pc, word, address, 4u, rt)) return m_state.m_exception.m_valid ? e_step_result::exception : e_step_result::no_bus;
+            if (!write_memory(pc, word, address, 4u, rt, 0x0fu))
+            {
+                return m_state.m_exception.m_valid
+                    ? e_step_result::exception : e_step_result::no_bus;
+            }
             break;
+        case 0x27u:
+            take_exception(pc, word, e_exception_code::reserved_instruction);
+            return e_step_result::exception;
         default:
             return e_step_result::unsupported_instruction;
         }
@@ -575,10 +668,23 @@ e_step_result c_cpu::step(uint32_t* opcode)
                 m_state.m_cop0[f.m_rd] = rt;
             }
         }
+        else if (f.m_rs == 8u)
+        {
+            take_exception(pc, word, e_exception_code::coprocessor_unusable,
+                           0u, 0u);
+            return e_step_result::exception;
+        }
         else if (f.m_rs == 16u && f.m_function == 0x10u)
         {
             uint32_t& cop0_status = m_state.m_cop0[k_cop0_status];
             cop0_status = (cop0_status & ~0x0fu) | ((cop0_status >> 2u) & 0x0fu);
+        }
+        else if (f.m_rs == 16u &&
+                 (f.m_function == 0x01u || f.m_function == 0x02u ||
+                  f.m_function == 0x06u || f.m_function == 0x08u))
+        {
+            take_exception(pc, word, e_exception_code::reserved_instruction);
+            return e_step_result::exception;
         }
         else
         {
@@ -589,6 +695,20 @@ e_step_result c_cpu::step(uint32_t* opcode)
     {
         take_exception(pc, word, e_exception_code::coprocessor_unusable, 0u,
                        static_cast<uint8_t>(f.m_op == 0x11u ? 1u : 3u));
+        return e_step_result::exception;
+    }
+    else if ((f.m_op >= 0x30u && f.m_op <= 0x33u) ||
+             (f.m_op >= 0x38u && f.m_op <= 0x3bu))
+    {
+        const uint8_t coprocessor = static_cast<uint8_t>(f.m_op & 3u);
+        if (coprocessor == 2u &&
+            (m_state.m_cop0[k_cop0_status] & (1u << 30u)) != 0u)
+        {
+            return e_step_result::unsupported_instruction;
+        }
+
+        take_exception(pc, word, e_exception_code::coprocessor_unusable, 0u,
+                       coprocessor);
         return e_step_result::exception;
     }
     else if (f.m_op == 0x12u)

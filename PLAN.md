@@ -24,8 +24,9 @@ MIPS-I corpus. Tests are a follow-up to this first implementation patch.
 
 ## Checkpoint 2: close core semantic gaps
 
-- Implement and test LWL/LWR/SWL/SWR, coprocessor load delays, interrupt entry
-  and delay-slot corner cases.
+- Implement LWL/LWR/SWL/SWR with load-delay forwarding and explicit byte-enable
+  masks for partial-word stores; continue with coprocessor load delays,
+  interrupt entry and delay-slot corner cases.
 - Add PS1 memory map, RAM/BIOS mirrors, scratchpad and instruction-cache
   behavior (including explicit cache flush semantics).
 - Preserve precise resume state for interpreted/faulting operations.
@@ -55,6 +56,16 @@ MIPS-I corpus. Tests are a follow-up to this first implementation patch.
 
 ## Current checkpoint
 
-Checkpoint 1 is in progress. This patch adds the first CPU state and integer
-execution slice. Unsupported operations return without advancing PC so the
-next patch can add them without hiding gaps.
+Checkpoint 1's initial CPU state and integer execution slice is in place.
+Checkpoint 2 is underway: this patch adds aligned-word merge loads/stores and
+lane masks for partial-word writes. Unsupported operations still return
+without advancing PC so remaining gaps stay visible.
+
+## Reference sources
+
+- [PSX-SPX CPU specification](https://psx-spx.consoledev.net/dev/ps1/cpu/cpuspecifications/):
+  R3000A load-delay, unaligned merge, exception and coprocessor behavior.
+- [DuckStation LoongArch64 recompiler](https://github.com/stenzek/duckstation/blob/master/src/core/cpu_recompiler_loongarch64.cpp):
+  merge masks and forwarding from a pending load for LWL/LWR.
+- [PCSX-Redux change history](https://github.com/pcsx-redux/pcsx-redux/commits/main/):
+  recent LWL/LWR load-delay behavior correction.

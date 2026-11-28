@@ -41,12 +41,8 @@ claim of compatibility with commercial games.
 
 ## Status
 
-The repository is empty at project start. The initial extraction will add the
-portable lifter core and a small command-line front end. The first follow-up
-checkpoint is to replace the IOP execution ABI assumptions with the explicit
-PlayStation R3000A contract before relying on emitted code for PS1 programs.
+The initial extraction reuses the portable lifter core and adds a small command-line front end. The next checkpoint is to replace the IOP execution ABI assumptions with an explicit PlayStation R3000A contract before relying on emitted code for PS1 programs.
 
 ## License
 
-The source extraction follows the license of the upstream repository. See
-[LICENSE](LICENSE) once the upstream license has been carried over.
+The source repository has no root license file. This project does not add or infer a license; licensing remains to be decided.

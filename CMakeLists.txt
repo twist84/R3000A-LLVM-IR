@@ -8,7 +8,8 @@ project(R3000A_LLVM_IR
 add_library(r3000a_ir_lifter
     src/r3000a/cpu.cpp
     src/r3000a/memory_map.cpp
-    src/r3000a/ir_lifter.cpp)
+    src/r3000a/ir_lifter.cpp
+    src/r3000a/cpu_ir_generator.cpp)
 
 target_include_directories(r3000a_ir_lifter
     PUBLIC
@@ -26,3 +27,8 @@ add_executable(r3000a-lift
     src/tools/r3000a_lift_main.cpp)
 
 target_link_libraries(r3000a-lift PRIVATE r3000a_ir_lifter)
+
+add_executable(r3000a-ps1-lift
+    src/tools/r3000a_ps1_lift_main.cpp)
+
+target_link_libraries(r3000a-ps1-lift PRIVATE r3000a_ir_lifter)

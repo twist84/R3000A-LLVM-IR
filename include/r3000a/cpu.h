@@ -120,6 +120,16 @@ public:
     // without advancing state, so a future fallback can resume at m_pc.
     e_step_result step(uint32_t* opcode = nullptr);
 
+    // Shared slow-path hooks used by generated LLVM IR.
+    e_step_result ir_check_interrupt(uint32_t pc);
+    e_step_result ir_read(uint32_t pc, uint32_t instruction,
+                          uint32_t address, uint8_t width, uint32_t* value);
+    e_step_result ir_write(uint32_t pc, uint32_t instruction,
+                           uint32_t address, uint8_t width, uint32_t value,
+                           uint8_t byte_enable);
+    e_step_result ir_raise_exception(uint32_t pc, uint32_t instruction,
+                                     e_exception_code code);
+
 private:
     bool read_memory(uint32_t pc, uint32_t instruction, uint32_t address,
                      uint8_t width, uint32_t* value);

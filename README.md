@@ -10,23 +10,33 @@ delay and its memory helpers do not implement the PS1 bus or I-cache.
 
 ## Current work
 
-Checkpoint 1 and the first part of checkpoint 2 add a PS1-specific CPU state
-and reference interpreter for a small MIPS-I integer subset, including delayed
-GPR writes, branch delay slots, LWL/LWR/SWL/SWR merge operations, basic COP0 transfers, exceptions, and
-explicit memory callbacks with byte-enable masks for writes, and masked
-interrupt-line sampling. The memory-map
-adapter handles PS1 segment aliases, RAM mirrors, scratchpad, BIOS, external
-device callbacks and basic instruction-cache behavior. Unsupported
-valid instructions stop without advancing PC. See [PLAN.md](PLAN.md).
+The PS1-specific CPU state and reference interpreter implement a MIPS-I subset
+with delayed GPR writes, branch delay slots, LWL/LWR/SWL/SWR merge operations,
+basic COP0 transfers, exceptions, explicit bus callbacks, and masked interrupt
+line sampling. The memory-map adapter handles PS1 segment aliases, RAM mirrors,
+scratchpad, BIOS, device callbacks, and basic instruction-cache behavior.
+Unsupported valid instructions stop without advancing PC. See [PLAN.md](PLAN.md).
 
-KUSEG and KSEG0 instruction fetches use a direct-mapped 4 KiB I-cache;
-KSEG1 fetches bypass it. Writes leave cached code stale until the explicit
-I-cache flush API is called. Hardware interrupt lines feed Cause.IP and enter
-through COP0 when enabled by Status. Interrupt-controller edges and cycle
-latency are supplied by the system layer; this bus does not model timing yet.
+A separate PS1 LLVM IR generator now emits callable IR against this CPU state
+and its bus, interrupt, and exception helpers. It lowers integer ALU operations,
+branches, loads/stores (including merge operations), delayed-load behavior, and
+branch-delay state. Unsupported instructions return an interpreter-fallback
+status without changing the current PC. The extracted IOP emitter remains
+separate.
 
-The extracted IR emitter remains separate until it is migrated to this CPU
-contract and compared instruction-by-instruction against the interpreter.
+Build `r3000a-ps1-lift` and run:
+
+```text
+r3000a-ps1-lift INPUT.bin BASE OUTPUT.ll SYMBOL
+```
+
+The input is a word-aligned linked code image; BASE is decimal or 0x-prefixed
+hexadecimal. The generated function has signature `i32 (ptr cpu, i32 budget)`.
+It returns 0 when the instruction budget is exhausted, 1 after exception entry,
+2 at an unsupported instruction, 3 when the CPU/runtime context is unavailable,
+or 4 when execution leaves the translated image. Generated modules share the `s_cpu_state`
+layout and must be regenerated when that ABI changes. Use `llvm-as` from your
+LLVM installation to assemble and validate the output before native compilation.
 
 ## Scope
 

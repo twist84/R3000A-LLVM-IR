@@ -47,11 +47,14 @@ MIPS-I corpus. Tests are a follow-up to this first implementation patch.
 
 ## Checkpoint 4: PS1 LLVM IR backend
 
-- Replace the IOP execution ABI with a PS1-specific context.
-- Lower the supported subset to LLVM IR and preserve delayed-load, branch,
-  exception and memory ordering across generated block exits.
-- Compare each emitted instruction sequence with the reference interpreter;
-  verify generated LLVM modules before native compilation.
+- [x] Keep the IOP execution ABI separate and add a PS1-specific generated
+  function using the PS1 CPU state and bus helpers.
+- [x] Lower a defined MIPS-I integer, control-flow, and memory subset to LLVM
+  IR, preserving delayed loads, branch delay slots, interrupts, exceptions,
+  and bus callback ordering across budget and fallback exits.
+- [ ] Differentially compare emitted instruction sequences with the reference
+  interpreter and assemble generated modules in automated coverage.
+- [ ] Extend lowering to COP0, division, COP2/GTE and system scheduling points.
 
 ## Checkpoint 5: GTE and system integration
 
@@ -62,13 +65,13 @@ MIPS-I corpus. Tests are a follow-up to this first implementation patch.
 
 ## Current checkpoint
 
-Checkpoint 1's initial CPU state and integer execution slice is in place.
-Checkpoint 2 is underway: the reference core now has unaligned merge
-loads/stores and a PS1 memory map with cached instruction fetch. The I-cache
-has explicit flush semantics; basic COP0 interrupt-line sampling is in place,
-while interrupt-controller edges, cycle latency, and cache-control register
-behavior remain open. Unsupported operations still return without advancing PC
-so remaining gaps stay visible.
+Checkpoint 4 now has a separate PS1 LLVM IR generator and the
+`r3000a-ps1-lift` command-line tool. The emitted subset includes scalar
+integer operations, control flow, loads/stores, load-delay merge behavior,
+interrupt checks, and exception/bus slow paths. Unsupported instructions return
+to a precise PC for an interpreter handoff. The reference CPU includes the PS1
+memory map and basic COP0 interrupt-line sampling. Differential validation and
+LLVM assembly checks remain, followed by COP0/COP2/GTE and system timing work.
 
 ## Reference sources
 

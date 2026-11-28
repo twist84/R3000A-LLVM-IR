@@ -788,4 +788,128 @@ e_step_result c_cpu::step(uint32_t* opcode)
     retire_instruction();
     return e_step_result::completed;
 }
+
+e_step_result c_cpu::ir_check_interrupt(uint32_t pc)
+{
+    const uint32_t status = m_state.m_cop0[k_cop0_status];
+    const uint32_t cause = m_state.m_cop0[k_cop0_cause];
+    if ((status & k_status_interrupt_enable) != 0u &&
+        (status & cause & k_status_interrupt_mask) != 0u)
+    {
+        take_exception(pc, 0u, e_exception_code::interrupt);
+        return e_step_result::exception;
+    }
+    return e_step_result::completed;
+}
+
+e_step_result c_cpu::ir_check_interrupt(uint32_t pc)
+{
+    m_state.m_exception = {};
+    const uint32_t status = m_state.m_cop0[k_cop0_status];
+    const uint32_t cause = m_state.m_cop0[k_cop0_cause];
+    if ((status & k_status_interrupt_enable) != 0u &&
+        (status & cause & k_status_interrupt_mask) != 0u)
+    {
+        take_exception(pc, 0u, e_exception_code::interrupt);
+        return e_step_result::exception;
+    }
+    return e_step_result::completed;
+}
+
+e_step_result c_cpu::ir_read(uint32_t pc, uint32_t instruction,
+                             uint32_t address, uint8_t width, uint32_t* value)
+{
+    m_state.m_exception = {};
+    m_step_gpr_write_valid = false;
+    m_step_load = {};
+    if (read_memory(pc, instruction, address, width, value))
+    {
+        return e_step_result::completed;
+    }
+    return m_state.m_exception.m_valid
+        ? e_step_result::exception : e_step_result::no_bus;
+}
+
+e_step_result c_cpu::ir_write(uint32_t pc, uint32_t instruction,
+                              uint32_t address, uint8_t width, uint32_t value,
+                              uint8_t byte_enable)
+{
+    m_state.m_exception = {};
+    m_step_gpr_write_valid = false;
+    m_step_load = {};
+    if (write_memory(pc, instruction, address, width, value, byte_enable))
+    {
+        return e_step_result::completed;
+    }
+    return m_state.m_exception.m_valid
+        ? e_step_result::exception : e_step_result::no_bus;
+}
+
+e_step_result c_cpu::ir_raise_exception(uint32_t pc, uint32_t instruction,
+                                        e_exception_code code)
+{
+    take_exception(pc, instruction, code);
+    return e_step_result::exception;
+}
+
+extern "C" s_cpu_state* r3000a_ir_state(c_cpu* cpu)
+{
+    return cpu == nullptr ? nullptr : &cpu->state();
+}
+
+extern "C" uint32_t r3000a_ir_check_interrupt(c_cpu* cpu, uint32_t pc)
+{
+    if (cpu == nullptr)
+    {
+        return static_cast<uint32_t>(e_step_result::no_bus);
+    }
+    return static_cast<uint32_t>(cpu->ir_check_interrupt(pc));
+}
+
+extern "C" uint32_t r3000a_ir_check_interrupt(c_cpu* cpu, uint32_t pc)
+{
+    if (cpu == nullptr)
+    {
+        return static_cast<uint32_t>(e_step_result::no_bus);
+    }
+    return static_cast<uint32_t>(cpu->ir_check_interrupt(pc));
+}
+
+extern "C" uint32_t r3000a_ir_read(c_cpu* cpu, uint32_t pc,
+                                   uint32_t instruction, uint32_t address,
+                                   uint32_t width, uint32_t* value)
+{
+    if (cpu == nullptr || value == nullptr)
+    {
+        return static_cast<uint32_t>(e_step_result::no_bus);
+    }
+    return static_cast<uint32_t>(cpu->ir_read(
+        pc, instruction, address, static_cast<uint8_t>(width), value));
+}
+
+extern "C" uint32_t r3000a_ir_write(c_cpu* cpu, uint32_t pc,
+                                    uint32_t instruction, uint32_t address,
+                                    uint32_t width, uint32_t value,
+                                    uint32_t byte_enable)
+{
+    if (cpu == nullptr)
+    {
+        return static_cast<uint32_t>(e_step_result::no_bus);
+    }
+    return static_cast<uint32_t>(cpu->ir_write(
+        pc, instruction, address, static_cast<uint8_t>(width), value,
+        static_cast<uint8_t>(byte_enable)));
+}
+
+extern "C" uint32_t r3000a_ir_raise_exception(c_cpu* cpu, uint32_t pc,
+                                              uint32_t instruction,
+                                              uint32_t code)
+{
+    if (cpu == nullptr || code > 31u)
+    {
+        return static_cast<uint32_t>(e_step_result::unsupported_instruction);
+    }
+    return static_cast<uint32_t>(cpu->ir_raise_exception(
+        pc, instruction, static_cast<e_exception_code>(code)));
+}
 }

@@ -1,10 +1,10 @@
 #pragma once
 
-// Ahead-of-time R3000A (R3000A) to LLVM IR translation of one relocated,
-// import-linked IRX .text image. The emitted function follows the ABI in
-// r3000a_aot_abi.h and mirrors c_cpu::step semantics exactly (32-bit GPRs, no
-// load delay slots). Instructions it does not model return
-// R3000A_AOT_INTERPRET with the precise resume state so the interpreter runs
+// Experimental LLVM IR translation bootstrapped from the PS2 IOP lifter.
+// The API shape and execution assumptions are not yet a PS1 CPU contract.
+// It currently models 32-bit GPRs without load delay slots. Instructions it
+// does not model return R3000A_AOT_INTERPRET with a resume state so a runtime
+// interpreter can handle them
 // them: SYSCALL, BREAK, COP0, LWL/LWR/SWL/SWR, overflow and trap
 // exceptions, memory faults, undefined encodings and branch-in-delay-slot.
 

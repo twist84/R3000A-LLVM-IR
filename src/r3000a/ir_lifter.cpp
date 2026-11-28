@@ -1,7 +1,7 @@
 // Extracted and renamed from src/iop/iop_ir_lifter.cpp in
 // twist84/MIPS-To-LLVM-IR-To-C at 47ec43ad343ea579c044d5d9b0854f4567163e7a.
 // Its IOP execution semantics are a bootstrap reference, not PS1 accuracy.
-#include "r3000a_ir_lifter.h"
+#include "r3000a/ir_lifter.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -12,7 +12,7 @@ namespace r3000a
 {
 namespace
 {
-// s_r3000a_aot_context byte offsets (checked by static_assert in r3000a_aot.cpp).
+// Byte offsets in include/r3000a/aot_abi.h; validate when the runtime is added.
 constexpr int k_ctx_gpr = 0;
 constexpr int k_ctx_hi = 8;
 constexpr int k_ctx_lo = 16;

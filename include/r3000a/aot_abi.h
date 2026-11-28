@@ -1,13 +1,10 @@
 #pragma once
 
-// ABI shared by the R3000A runtime and ahead-of-time recompiled IRX modules
-// (tools/iop_recomp.py). Plain C layout: generated code is compiled
-// separately into a host library and loaded at runtime.
+// Bootstrap C layout for the extracted IOP-style emitter. This is not yet
+// the PS1 runtime ABI; load-delay state and PS1 memory semantics are missing.
 //
-// A translated module covers the relocated, import-linked .text of one IRX
-// at the exact R3000A load base it was captured from. The runtime activates it
-// only when the bytes in R3000A RAM hash to the same value, so a different load
-// base or a modified image falls back to the R3000 interpreter.
+// A translated module covers a word-aligned guest byte range at a fixed base.
+// Runtime activation and identity checks are not implemented in this repository.
 
 #include <stdint.h>
 

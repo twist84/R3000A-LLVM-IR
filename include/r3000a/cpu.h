@@ -4,6 +4,7 @@
 
 namespace r3000a
 {
+// address_error maps to AdEL/AdES; bus_error maps to IBE/DBE.
 enum class e_bus_result : uint8_t
 {
     ok,
@@ -97,11 +98,18 @@ public:
     static constexpr uint32_t k_cop0_cause = 13u;
     static constexpr uint32_t k_cop0_epc = 14u;
     static constexpr uint32_t k_cop0_prid = 15u;
+    static constexpr uint32_t k_status_interrupt_enable = 1u << 0u;
+    static constexpr uint32_t k_status_interrupt_mask = 0x0000ff00u;
+    static constexpr uint32_t k_cause_software_pending = 0x00000300u;
+    static constexpr uint32_t k_cause_hardware_pending = 0x0000fc00u;
     static constexpr uint32_t k_status_bev = 1u << 22u;
 
     c_cpu();
     void reset(uint32_t entry = 0u);
     void bind_bus(const s_bus& bus);
+    // Bits 0-5 are CPU interrupt input levels for Cause.IP bits 10-15.
+    // The system layer gates sources; the PS1 normally uses line 0.
+    void set_hardware_interrupt_lines(uint8_t pending_lines);
 
     const s_cpu_state& state() const;
     s_cpu_state& state();

@@ -30,8 +30,11 @@ MIPS-I corpus. Tests are a follow-up to this first implementation patch.
 - Add PS1 segment translation, 2 MiB RAM mirrored through 8 MiB, scratchpad,
   BIOS and device regions, plus cached KUSEG/KSEG0 instruction fetches,
   uncached KSEG1 fetches and an explicit I-cache flush operation.
-- Extend COP0/COP2 load delays, interrupts, timing and cache-control registers
-  after the basic bus path is in place.
+- Extend COP0/COP2 load delays, cycle-level interrupt latency, PS1 edge-triggered
+  I_STAT/I_MASK behavior, and cache-control registers after the basic bus path
+  is in place.
+- Basic interrupt delivery is now exposed as six hardware pending lines,
+  masked by COP0 Status and Cause state at CPU instruction boundaries.
 - Preserve precise resume state for interpreted/faulting operations.
 
 ## Checkpoint 3: PS-X EXE and conservative discovery
@@ -62,8 +65,9 @@ MIPS-I corpus. Tests are a follow-up to this first implementation patch.
 Checkpoint 1's initial CPU state and integer execution slice is in place.
 Checkpoint 2 is underway: the reference core now has unaligned merge
 loads/stores and a PS1 memory map with cached instruction fetch. The I-cache
-has explicit flush semantics; cache-control register behavior and hardware
-timing remain open. Unsupported operations still return without advancing PC
+has explicit flush semantics; basic COP0 interrupt-line sampling is in place,
+while interrupt-controller edges, cycle latency, and cache-control register
+behavior remain open. Unsupported operations still return without advancing PC
 so remaining gaps stay visible.
 
 ## Reference sources
@@ -74,3 +78,6 @@ so remaining gaps stay visible.
   merge masks and forwarding from a pending load for LWL/LWR.
 - [PCSX-Redux change history](https://github.com/pcsx-redux/pcsx-redux/commits/main/):
   recent LWL/LWR load-delay behavior correction.
+- [PSX-SPX memory map](https://psx-spx.consoledev.net/memorymap/) and
+  [interrupt specification](https://psx-spx.consoledev.net/ps1/system/interrupts/):
+  segments, mirrors, scratchpad access, and the CPU interrupt input.

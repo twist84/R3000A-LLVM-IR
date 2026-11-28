@@ -13,14 +13,17 @@ delay and its memory helpers do not implement the PS1 bus or I-cache.
 Checkpoint 1 and the first part of checkpoint 2 add a PS1-specific CPU state
 and reference interpreter for a small MIPS-I integer subset, including delayed
 GPR writes, branch delay slots, LWL/LWR/SWL/SWR merge operations, basic COP0 transfers, exceptions, and
-explicit memory callbacks with byte-enable masks for writes. The memory-map
+explicit memory callbacks with byte-enable masks for writes, and masked
+interrupt-line sampling. The memory-map
 adapter handles PS1 segment aliases, RAM mirrors, scratchpad, BIOS, external
 device callbacks and basic instruction-cache behavior. Unsupported
 valid instructions stop without advancing PC. See [PLAN.md](PLAN.md).
 
 KUSEG and KSEG0 instruction fetches use a direct-mapped 4 KiB I-cache;
 KSEG1 fetches bypass it. Writes leave cached code stale until the explicit
-I-cache flush API is called. The bus does not model cycle timing yet.
+I-cache flush API is called. Hardware interrupt lines feed Cause.IP and enter
+through COP0 when enabled by Status. Interrupt-controller edges and cycle
+latency are supplied by the system layer; this bus does not model timing yet.
 
 The extracted IR emitter remains separate until it is migrated to this CPU
 contract and compared instruction-by-instruction against the interpreter.

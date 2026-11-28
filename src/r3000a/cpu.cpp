@@ -104,6 +104,14 @@ void c_cpu::bind_bus(const s_bus& bus)
     m_bus = bus;
 }
 
+void c_cpu::set_hardware_interrupt_lines(uint8_t pending_lines)
+{
+    uint32_t& cause = m_state.m_cop0[k_cop0_cause];
+    const uint32_t pending =
+        (static_cast<uint32_t>(pending_lines) & 0x3fu) << 10u;
+    cause = (cause & ~k_cause_hardware_pending) | pending;
+}
+
 const s_cpu_state& c_cpu::state() const
 {
     return m_state;
@@ -313,6 +321,16 @@ e_step_result c_cpu::step(uint32_t* opcode)
         take_exception(pc, 0u, e_exception_code::address_load, pc);
         return e_step_result::exception;
     }
+
+    const uint32_t status = m_state.m_cop0[k_cop0_status];
+    const uint32_t cause = m_state.m_cop0[k_cop0_cause];
+    if ((status & k_status_interrupt_enable) != 0u &&
+        (status & cause & k_status_interrupt_mask) != 0u)
+    {
+        take_exception(pc, 0u, e_exception_code::interrupt);
+        return e_step_result::exception;
+    }
+
     const t_bus_fetch fetch = m_bus.m_fetch != nullptr
         ? m_bus.m_fetch : m_bus.m_read;
     if (fetch == nullptr)

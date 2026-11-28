@@ -1,12 +1,10 @@
 #pragma once
 
 // Experimental LLVM IR translation bootstrapped from the PS2 IOP lifter.
-// The API shape and execution assumptions are not yet a PS1 CPU contract.
-// It currently models 32-bit GPRs without load delay slots. Instructions it
-// does not model return R3000A_AOT_INTERPRET with a resume state so a runtime
-// interpreter can handle them
-// them: SYSCALL, BREAK, COP0, LWL/LWR/SWL/SWR, overflow and trap
-// exceptions, memory faults, undefined encodings and branch-in-delay-slot.
+// The API and execution assumptions are not yet a PS1 CPU contract. It models
+// 32-bit GPRs without load delay slots. Unsupported operations return
+// R3000A_AOT_INTERPRET with a resume state for a future runtime interpreter.
+
 
 #include <cstdint>
 #include <string>

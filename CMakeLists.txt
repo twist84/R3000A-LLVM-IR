@@ -7,6 +7,7 @@ project(R3000A_LLVM_IR
 
 add_library(r3000a_ir_lifter
     src/r3000a/cpu.cpp
+    src/r3000a/memory_map.cpp
     src/r3000a/ir_lifter.cpp)
 
 target_include_directories(r3000a_ir_lifter

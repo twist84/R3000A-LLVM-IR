@@ -27,8 +27,11 @@ MIPS-I corpus. Tests are a follow-up to this first implementation patch.
 - Implement LWL/LWR/SWL/SWR with load-delay forwarding and explicit byte-enable
   masks for partial-word stores; continue with coprocessor load delays,
   interrupt entry and delay-slot corner cases.
-- Add PS1 memory map, RAM/BIOS mirrors, scratchpad and instruction-cache
-  behavior (including explicit cache flush semantics).
+- Add PS1 segment translation, 2 MiB RAM mirrored through 8 MiB, scratchpad,
+  BIOS and device regions, plus cached KUSEG/KSEG0 instruction fetches,
+  uncached KSEG1 fetches and an explicit I-cache flush operation.
+- Extend COP0/COP2 load delays, interrupts, timing and cache-control registers
+  after the basic bus path is in place.
 - Preserve precise resume state for interpreted/faulting operations.
 
 ## Checkpoint 3: PS-X EXE and conservative discovery
@@ -57,9 +60,11 @@ MIPS-I corpus. Tests are a follow-up to this first implementation patch.
 ## Current checkpoint
 
 Checkpoint 1's initial CPU state and integer execution slice is in place.
-Checkpoint 2 is underway: this patch adds aligned-word merge loads/stores and
-lane masks for partial-word writes. Unsupported operations still return
-without advancing PC so remaining gaps stay visible.
+Checkpoint 2 is underway: the reference core now has unaligned merge
+loads/stores and a PS1 memory map with cached instruction fetch. The I-cache
+has explicit flush semantics; cache-control register behavior and hardware
+timing remain open. Unsupported operations still return without advancing PC
+so remaining gaps stay visible.
 
 ## Reference sources
 

@@ -157,6 +157,12 @@ void c_cpu::retire_instruction()
 bool c_cpu::read_memory(uint32_t pc, uint32_t instruction, uint32_t address,
                         uint8_t width, uint32_t* value)
 {
+    if ((m_state.m_cop0[k_cop0_status] & 2u) != 0u &&
+        address >= 0x80000000u)
+    {
+        take_exception(pc, instruction, e_exception_code::address_load, address);
+        return false;
+    }
     if ((width == 2u && (address & 1u) != 0u) ||
         (width == 4u && (address & 3u) != 0u))
     {
@@ -168,9 +174,13 @@ bool c_cpu::read_memory(uint32_t pc, uint32_t instruction, uint32_t address,
         return false;
     }
 
-    if (m_bus.m_read(m_bus.m_context, address, width, value) != e_bus_result::ok)
+    const e_bus_result result =
+        m_bus.m_read(m_bus.m_context, address, width, value);
+    if (result != e_bus_result::ok)
     {
-        take_exception(pc, instruction, e_exception_code::data_bus_error, address);
+        const e_exception_code code = result == e_bus_result::address_error
+            ? e_exception_code::address_load : e_exception_code::data_bus_error;
+        take_exception(pc, instruction, code, address);
         return false;
     }
     return true;
@@ -179,6 +189,12 @@ bool c_cpu::read_memory(uint32_t pc, uint32_t instruction, uint32_t address,
 bool c_cpu::write_memory(uint32_t pc, uint32_t instruction, uint32_t address,
                          uint8_t width, uint32_t value, uint8_t byte_enable)
 {
+    if ((m_state.m_cop0[k_cop0_status] & 2u) != 0u &&
+        address >= 0x80000000u)
+    {
+        take_exception(pc, instruction, e_exception_code::address_store, address);
+        return false;
+    }
     if ((width == 2u && (address & 1u) != 0u) ||
         (width == 4u && (address & 3u) != 0u))
     {
@@ -190,9 +206,13 @@ bool c_cpu::write_memory(uint32_t pc, uint32_t instruction, uint32_t address,
         return false;
     }
 
-    if (m_bus.m_write(m_bus.m_context, address, width, value, byte_enable) != e_bus_result::ok)
+    const e_bus_result result =
+        m_bus.m_write(m_bus.m_context, address, width, value, byte_enable);
+    if (result != e_bus_result::ok)
     {
-        take_exception(pc, instruction, e_exception_code::data_bus_error, address);
+        const e_exception_code code = result == e_bus_result::address_error
+            ? e_exception_code::address_store : e_exception_code::data_bus_error;
+        take_exception(pc, instruction, code, address);
         return false;
     }
     return true;
@@ -282,20 +302,33 @@ void c_cpu::schedule_branch(uint32_t pc, uint32_t target, bool taken)
 e_step_result c_cpu::step(uint32_t* opcode)
 {
     const uint32_t pc = m_state.m_pc;
+    if ((m_state.m_cop0[k_cop0_status] & 2u) != 0u &&
+        pc >= 0x80000000u)
+    {
+        take_exception(pc, 0u, e_exception_code::address_load, pc);
+        return e_step_result::exception;
+    }
     if ((pc & 3u) != 0u)
     {
         take_exception(pc, 0u, e_exception_code::address_load, pc);
         return e_step_result::exception;
     }
-    if (m_bus.m_read == nullptr)
+    const t_bus_fetch fetch = m_bus.m_fetch != nullptr
+        ? m_bus.m_fetch : m_bus.m_read;
+    if (fetch == nullptr)
     {
         return e_step_result::no_bus;
     }
 
     uint32_t word = 0u;
-    if (m_bus.m_read(m_bus.m_context, pc, 4u, &word) != e_bus_result::ok)
+    const e_bus_result fetch_result =
+        fetch(m_bus.m_context, pc, 4u, &word);
+    if (fetch_result != e_bus_result::ok)
     {
-        take_exception(pc, 0u, e_exception_code::instruction_bus_error, pc);
+        const e_exception_code code = fetch_result == e_bus_result::address_error
+            ? e_exception_code::address_load
+            : e_exception_code::instruction_bus_error;
+        take_exception(pc, 0u, code, pc);
         return e_step_result::exception;
     }
     if (opcode != nullptr)

@@ -7,12 +7,15 @@ namespace r3000a
 enum class e_bus_result : uint8_t
 {
     ok,
+    address_error,
     bus_error
 };
 
 // Reads return width bytes in the low bits, in PS1 little-endian order.
 using t_bus_read = e_bus_result (*)(void* context, uint32_t address,
                                     uint8_t width, uint32_t* value);
+using t_bus_fetch = e_bus_result (*)(void* context, uint32_t address,
+                                     uint8_t width, uint32_t* value);
 // byte_enable marks logical byte lanes in the aligned containing word. The
 // bus implementation applies PS1-specific device and partial-write behavior.
 using t_bus_write = e_bus_result (*)(void* context, uint32_t address,
@@ -24,6 +27,7 @@ struct s_bus
     void* m_context = nullptr;
     t_bus_read m_read = nullptr;
     t_bus_write m_write = nullptr;
+    t_bus_fetch m_fetch = nullptr;
 };
 
 enum class e_exception_code : uint8_t

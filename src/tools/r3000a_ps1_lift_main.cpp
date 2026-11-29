@@ -16,7 +16,7 @@ bool parse_base(const char* text, uint32_t* value)
     errno = 0;
     char* end = nullptr;
     const unsigned long parsed = std::strtoul(text, &end, 0);
-    if (errno != 0 || end == text || *end != '\\0' || parsed > 0xfffffffful)
+    if (errno != 0 || end == text || *end != '\0' || parsed > 0xfffffffful)
     {
         return false;
     }
@@ -31,8 +31,8 @@ int main(int argc, char** argv)
     if (argc != 5)
     {
         std::fprintf(stderr,
-            "usage: %s INPUT.bin BASE OUTPUT.ll SYMBOL\\n"
-            "BASE accepts decimal or 0x-prefixed hexadecimal.\\n",
+            "usage: %s INPUT.bin BASE OUTPUT.ll SYMBOL\n"
+            "BASE accepts decimal or 0x-prefixed hexadecimal.\n",
             argv[0]);
         return 2;
     }
@@ -41,14 +41,14 @@ int main(int argc, char** argv)
     const std::string symbol = argv[4];
     if (!parse_base(argv[2], &base) || (base & 3u) != 0u)
     {
-        std::fprintf(stderr, "invalid base address or LLVM symbol\\n");
+        std::fprintf(stderr, "invalid base address or LLVM symbol\n");
         return 2;
     }
 
     std::ifstream input(argv[1], std::ios::binary);
     if (!input)
     {
-        std::fprintf(stderr, "cannot open input: %s\\n", argv[1]);
+        std::fprintf(stderr, "cannot open input: %s\n", argv[1]);
         return 1;
     }
 
@@ -60,7 +60,7 @@ int main(int argc, char** argv)
         static_cast<uint64_t>(base) + bytes.size() > 0xffffffffull)
     {
         std::fprintf(stderr,
-            "input must be non-empty, word-aligned, and end below 0xffffffff\\n");
+            "input must be non-empty, word-aligned, and end below 0xffffffff\n");
         return 1;
     }
 
@@ -72,18 +72,18 @@ int main(int argc, char** argv)
     std::string ir;
     if (!r3000a::r3000a_generate_ps1_ir(module, symbol, &ir))
     {
-        std::fprintf(stderr, "cannot generate PS1 IR for this input or symbol\\n");
+        std::fprintf(stderr, "cannot generate PS1 IR for this input or symbol\n");
         return 1;
     }
 
     std::ofstream output(argv[3], std::ios::binary | std::ios::trunc);
     if (!output || !(output << ir))
     {
-        std::fprintf(stderr, "cannot write output: %s\\n", argv[3]);
+        std::fprintf(stderr, "cannot write output: %s\n", argv[3]);
         return 1;
     }
 
-    std::fprintf(stderr, "emitted PS1 IR for %zu bytes at 0x%08x to %s\\n",
+    std::fprintf(stderr, "emitted PS1 IR for %zu bytes at 0x%08x to %s\n",
         module.m_text.size(), module.m_base, argv[3]);
     return 0;
 }

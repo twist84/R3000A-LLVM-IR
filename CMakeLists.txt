@@ -13,11 +13,13 @@ if(NOT TARGET mips_ir_lifter)
     include(FetchContent)
     FetchContent_Declare(mips_shared
         GIT_REPOSITORY https://github.com/twist84/MIPS-To-LLVM-IR-To-C.git
-        GIT_TAG f25fa3ebed9bab5d598904f892e1c5a4f478df60
+        GIT_TAG 0ccb191e1fa08ce5ec5d4c937f92536dbff4ca32
         GIT_SUBMODULES ""
         SOURCE_SUBDIR common)
     FetchContent_MakeAvailable(mips_shared)
 endif()
+
+set(CMAKE_COMPILE_WARNING_AS_ERROR ON)
 
 add_library(r3000a_ir_lifter
     src/r3000a/ir_lifter.cpp)

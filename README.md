@@ -3,10 +3,22 @@
 An experimental static recompilation project for PlayStation software built
 around the PlayStation's R3000A-derived CPU and LLVM IR.
 
-This repository is being bootstrapped from the R3000A/IOP work in
+The `r3000a-lift` bootstrap frontend uses the [shared IOP lifter](https://github.com/twist84/MIPS-To-LLVM-IR-To-C/tree/f25fa3ebed9bab5d598904f892e1c5a4f478df60/common) also used by the
+PS2 IOP translator. It currently follows the IOP execution contract, including
+immediate load writeback. The [porting notes](docs/PS1_PORTING_NOTES.md) describe
+the load delay and memory work required for PlayStation execution.
+
+Build the prototype from this checkout:
+
+```sh
+cmake -S . -B build-r3000a
+cmake --build build-r3000a
+build-r3000a/r3000a-lift input.bin 0x80010000 output.ll guest_entry
+```
+
+This repository is the PS1 submodule of
 [MIPS-To-LLVM-IR-To-C](https://github.com/twist84/MIPS-To-LLVM-IR-To-C).
-The extracted lifter is an IOP-semantics reference only: it has no PS1 load
-delay and its memory helpers do not implement the PS1 bus or I-cache.
+Standalone CMake builds fetch the shared lifter from a pinned parent commit.
 
 ## Current work
 

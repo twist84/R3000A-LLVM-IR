@@ -6,18 +6,11 @@
 // R3000A_AOT_INTERPRET with a resume state for a future runtime interpreter.
 
 
-#include <cstdint>
-#include <string>
-#include <vector>
+#include "mips/ir_lifter.h"
 
 namespace r3000a
 {
-struct s_r3000a_ir_module
-{
-    std::string m_name;
-    uint32_t m_base = 0u;            // physical R3000A address of .text
-    std::vector<uint8_t> m_text;     // relocated, linked bytes
-};
+using s_r3000a_ir_module = mips::s_ir_module;
 
 // Text of a complete LLVM IR module defining the external function
 // `symbol` (i32 (ptr, i32)). Shared helpers are internal to the module.
@@ -36,14 +29,7 @@ bool r3000a_lift_regions_ir(const s_r3000a_ir_module& module,
 
 // Text of the table module: exports r3000a_aot_module_count/r3000a_aot_modules
 // for the given (module, symbol, hash) list.
-struct s_r3000a_ir_table_entry
-{
-    std::string m_name;
-    uint32_t m_base = 0u;
-    uint32_t m_size = 0u;
-    uint64_t m_hash = 0u;
-    std::string m_symbol;
-};
+using s_r3000a_ir_table_entry = mips::s_ir_table_entry;
 std::string r3000a_table_module_ir(const std::vector<s_r3000a_ir_table_entry>& entries,
                                 bool windows_exports);
 } // namespace r3000a

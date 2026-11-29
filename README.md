@@ -48,3 +48,7 @@ claim of compatibility with commercial games.
 - The build must not require proprietary BIOS or game files.
 - PS2 IOP behavior is reference material only; PlayStation-specific behavior
   must be independently specified and validated.
+
+## Continuous integration
+
+This repository retains standalone build validation. Integrated builds and future regression testing are owned by the [parent repository's Actions](https://github.com/twist84/MIPS-To-LLVM-IR-To-C/actions).

@@ -2,14 +2,10 @@
 
 ## Extracted baseline
 
-The first code extraction is based on the IOP ahead-of-time lifter from
-[MIPS-To-LLVM-IR-To-C](https://github.com/twist84/MIPS-To-LLVM-IR-To-C),
-source ref `47ec43ad343ea579c044d5d9b0854f4567163e7a`. The source is renamed
-into the `r3000a` namespace and emits LLVM IR text without linking LLVM into
-the tool itself.
-
-This gets the existing integer instruction lowering and control-flow emitter
-into the new repository. It does not make the result a PS1 recompiler yet.
+The original R3000A prototype was extracted from the PS2 IOP ahead-of-time
+lifter at source ref `47ec43ad343ea579c044d5d9b0854f4567163e7a`. Both frontends
+now use the [shared emitter](https://github.com/twist84/MIPS-To-LLVM-IR-To-C/tree/f25fa3ebed9bab5d598904f892e1c5a4f478df60/common). The emitter
+generates LLVM IR text and uses the bootstrap IOP execution contract.
 
 ## Known semantic differences to close
 

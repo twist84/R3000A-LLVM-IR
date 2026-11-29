@@ -3,12 +3,22 @@
 An experimental static recompilation project for PlayStation software built
 around the PlayStation's R3000A-derived CPU and LLVM IR.
 
-This repository is being bootstrapped from the R3000A/IOP work in
+The frontend uses the [shared bootstrap lifter](https://github.com/twist84/MIPS-To-LLVM-IR-To-C/tree/f25fa3ebed9bab5d598904f892e1c5a4f478df60/common) also used by the
+PS2 IOP translator. It currently follows the IOP execution contract, including
+immediate load writeback. The [porting notes](docs/PS1_PORTING_NOTES.md) describe
+the load delay and memory work required for PlayStation execution.
+
+Build the prototype from this checkout:
+
+```sh
+cmake -S . -B build-r3000a
+cmake --build build-r3000a
+build-r3000a/r3000a-lift input.bin 0x80010000 output.ll guest_entry
+```
+
+This repository is the PS1 submodule of
 [MIPS-To-LLVM-IR-To-C](https://github.com/twist84/MIPS-To-LLVM-IR-To-C).
-The first extraction reuses its conservative LLVM IR emitter as a starting
-point. That emitter models the PS2 IOP's execution contract and explicitly
-does **not** model R3000A load delay slots. It is therefore a source baseline,
-not yet a PlayStation-correct recompiler.
+Standalone CMake builds fetch the shared lifter from a pinned parent commit.
 
 ## Scope
 
@@ -38,11 +48,3 @@ claim of compatibility with commercial games.
 - The build must not require proprietary BIOS or game files.
 - PS2 IOP behavior is reference material only; PlayStation-specific behavior
   must be independently specified and validated.
-
-## Status
-
-The initial extraction reuses the portable lifter core and adds a small command-line front end. The next checkpoint is to replace the IOP execution ABI assumptions with an explicit PlayStation R3000A contract before relying on emitted code for PS1 programs.
-
-## License
-
-The source repository has no root license file. This project does not add or infer a license; licensing remains to be decided.
